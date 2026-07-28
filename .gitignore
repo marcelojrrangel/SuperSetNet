@@ -1,0 +1,35 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.log
+*.vs/
+
+# Node
+node_modules/
+out/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Agent configs
+.agent/
+.aiox-core/
+.devin/
+
+# Opencode
+.opencode/logs/
+.opencode/node_modules/
+.opencode/package-lock.json
+
+# NuGet
+packages/
+*.nupkg

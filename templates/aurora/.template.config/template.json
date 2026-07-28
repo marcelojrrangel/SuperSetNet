@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/template.json",
+  "author": "Aurora Builder",
+  "classifications": ["mobile", "cross-platform", "avalonia", "skia"],
+  "name": "Aurora App",
+  "description": "Aurora Builder cross-platform mobile app with Skia rendering",
+  "identity": "Aurora.Builder.Template",
+  "shortName": "aurora",
+  "language": "C#",
+  "tags": {
+    "type": "project"
+  },
+  "sourceName": "MyApp",
+  "preferNameDirectory": true
+}

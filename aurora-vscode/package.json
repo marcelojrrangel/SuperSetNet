@@ -1,0 +1,79 @@
+{
+  "name": "aurora-builder",
+  "displayName": "Aurora Builder",
+  "description": "VS Code plugin for Aurora Builder framework - cross-platform mobile development with Skia rendering",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onView:auroraPalette",
+    "onLanguage:csharp"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "aurora-builder",
+          "title": "Aurora Builder",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "aurora-builder": [
+        {
+          "id": "auroraPalette",
+          "name": "Component Palette"
+        },
+        {
+          "id": "auroraInspector",
+          "name": "Properties"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "aurora.showPreview",
+        "title": "Show Aurora Preview",
+        "category": "Aurora Builder"
+      },
+      {
+        "command": "aurora.build",
+        "title": "Build Aurora Project",
+        "category": "Aurora Builder"
+      },
+      {
+        "command": "aurora.run",
+        "title": "Run Aurora Project",
+        "category": "Aurora Builder"
+      },
+      {
+        "command": "aurora.init",
+        "title": "Create New Aurora Project",
+        "category": "Aurora Builder"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "aurora.showPreview",
+        "key": "ctrl+shift+a",
+        "mac": "cmd+shift+a"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@types/vscode": "^1.80.0",
+    "typescript": "^5.3.0"
+  }
+}
