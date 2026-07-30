@@ -1,32 +1,24 @@
-import * as vscode from 'vscode';
-import { ComponentItem } from './ComponentItem';
+﻿import * as vscode from 'vscode';
 
-export class AuroraPaletteProvider implements vscode.TreeDataProvider<ComponentItem> {
-    private readonly components: ComponentItem[] = [
-        new ComponentItem('Button', 'Button'),
-        new ComponentItem('Text', 'Text'),
-        new ComponentItem('Container', 'Container'),
-        new ComponentItem('Input', 'Input'),
-        new ComponentItem('Image', 'Image'),
-        new ComponentItem('List', 'List'),
-        new ComponentItem('Spacer', 'Spacer'),
-    ];
-
-    private _onDidChangeTreeData = new vscode.EventEmitter<ComponentItem | undefined>();
+export class AuroraPaletteProvider implements vscode.TreeDataProvider<vscode.TreeItem> {
+    private _onDidChangeTreeData = new vscode.EventEmitter<vscode.TreeItem | undefined>();
     readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 
-    refresh(): void {
-        this._onDidChangeTreeData.fire(undefined);
-    }
+    private components: vscode.TreeItem[] = [
+        new vscode.TreeItem('Button', vscode.TreeItemCollapsibleState.None),
+        new vscode.TreeItem('Text', vscode.TreeItemCollapsibleState.None),
+        new vscode.TreeItem('Container', vscode.TreeItemCollapsibleState.None),
+        new vscode.TreeItem('Input', vscode.TreeItemCollapsibleState.None),
+        new vscode.TreeItem('Image', vscode.TreeItemCollapsibleState.None),
+        new vscode.TreeItem('ListComponent', vscode.TreeItemCollapsibleState.None),
+        new vscode.TreeItem('Spacer', vscode.TreeItemCollapsibleState.None)
+    ];
 
-    getTreeItem(element: ComponentItem): vscode.TreeItem {
+    getTreeItem(element: vscode.TreeItem): vscode.TreeItem {
         return element;
     }
 
-    getChildren(element?: ComponentItem): Thenable<ComponentItem[]> {
-        if (!element) {
-            return Promise.resolve(this.components);
-        }
-        return Promise.resolve([]);
+    getChildren(): Thenable<vscode.TreeItem[]> {
+        return Promise.resolve(this.components);
     }
 }

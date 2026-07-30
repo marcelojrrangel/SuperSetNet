@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+﻿import * as vscode from 'vscode';
 import { PropertyItem } from './PropertyItem';
 
 export class AuroraInspectorProvider implements vscode.TreeDataProvider<PropertyItem> {
@@ -6,8 +6,10 @@ export class AuroraInspectorProvider implements vscode.TreeDataProvider<Property
     readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 
     private currentProperties: PropertyItem[] = [];
+    private currentComponentType: string | undefined;
 
-    refresh(properties: PropertyItem[]): void {
+    refresh(componentType: string | undefined, properties: PropertyItem[]): void {
+        this.currentComponentType = componentType;
         this.currentProperties = properties;
         this._onDidChangeTreeData.fire(undefined);
     }

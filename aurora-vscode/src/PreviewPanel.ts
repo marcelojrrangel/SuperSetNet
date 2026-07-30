@@ -86,6 +86,8 @@ export class AuroraPreviewPanel {
         const range = new vscode.Range(line - 1, 0, line - 1, 100);
         editor.selection = new vscode.Selection(range.start, range.end);
         editor.revealRange(range);
+
+        vscode.commands.executeCommand('aurora.selectComponent', componentId, line);
     }
     
     private onPropertyEdited(componentId: string, property: string, value: string) {
@@ -186,7 +188,7 @@ export class AuroraPreviewPanel {
     }
     
     private getHtmlForWebview(webview: vscode.Webview, components: ComponentInfo[]): string {
-        const componentsHtml = components.map((comp, index) => 
+        const componentsHtml = components.map((comp, index) =>
             this.renderComponent(comp, index)
         ).join('\n');
         
@@ -200,37 +202,41 @@ export class AuroraPreviewPanel {
         body { 
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
             padding: 20px; 
-            margin: 0;
-            background: #f5f5f5;
+            margin: 0; 
+            background: #1e1e1e; 
+            color: #d4d4d4;
         }
         .preview-container {
             max-width: 400px;
             margin: 0 auto;
-            background: white;
+            background: #252526;
             border-radius: 8px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
             overflow: hidden;
             min-height: 200px;
+            border: 1px solid #3e3e42;
         }
         .preview-container.drag-over {
             border: 2px dashed #007acc;
-            background: #f0f8ff;
+            background: #2d2d30;
         }
         .component { 
             margin: 8px 0; 
-            padding: 12px;
-            border: 1px solid #e0e0e0;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: border-color 0.2s;
-            position: relative;
+            padding: 12px; 
+            border: 1px solid #3e3e42; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            transition: border-color 0.2s, background 0.2s; 
+            position: relative; 
+            background: #2d2d30;
         }
         .component:hover {
             border-color: #007acc;
         }
         .component.selected {
-            border-color: #007acc;
-            background: #f0f8ff;
+            border-color: #007acc; 
+            background: #094771;
+            box-shadow: 0 0 0 2px #007acc;
         }
         .component.drag-over {
             border-top: 3px solid #007acc;
@@ -243,15 +249,15 @@ export class AuroraPreviewPanel {
             top: 4px;
             right: 4px;
             background: #e74c3c;
-            color: white;
-            border: none;
-            border-radius: 50%;
-            width: 20px;
-            height: 20px;
-            font-size: 12px;
-            line-height: 20px;
-            text-align: center;
-            cursor: pointer;
+            color: white; 
+            border: none; 
+            border-radius: 50%; 
+            width: 20px; 
+            height: 20px; 
+            font-size: 12px; 
+            line-height: 20px; 
+            text-align: center; 
+            cursor: pointer; 
             display: none;
         }
         .component:hover .delete-btn {
@@ -265,62 +271,71 @@ export class AuroraPreviewPanel {
             color: white; 
             padding: 10px 20px; 
             border: none; 
-            border-radius: 4px;
-            cursor: pointer;
+            border-radius: 4px; 
+            cursor: pointer; 
             font-size: 14px;
         }
         .text { 
             font-size: 16px; 
-            color: #333;
+            color: #d4d4d4;
         }
         .container { 
             border: 2px dashed #666; 
             padding: 10px; 
-            background: #fafafa;
+            background: #1e1e1e;
+            min-height: 40px;
         }
         .input {
             width: 100%;
             padding: 8px;
-            border: 1px solid #ccc;
+            border: 1px solid #3e3e42;
             border-radius: 4px;
             font-size: 14px;
             box-sizing: border-box;
+            background: #3c3c3c;
+            color: #d4d4d4;
         }
         .image {
-            background: #e0e0e0;
+            background: #333;
             height: 100px;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #666;
+            color: #aaa;
+            border-radius: 4px;
         }
         .list {
-            background: #f9f9f9;
+            background: #1e1e1e;
             padding: 8px;
         }
         .list-item {
             padding: 8px;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid #3e3e42;
         }
         .spacer {
             height: 10px;
-            background: #e0e0e0;
+            background: #3e3e42;
+            border-radius: 4px;
         }
         .label {
             font-size: 10px;
-            color: #999;
+            color: #888;
             margin-bottom: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
         .empty {
             text-align: center;
             padding: 40px;
-            color: #999;
+            color: #888;
         }
         .editable-property {
-            border: 1px solid #ddd;
+            border: 1px solid #3e3e42;
             padding: 2px 4px;
             border-radius: 2px;
-            background: #fff;
+            background: #3c3c3c;
+            color: #d4d4d4;
         }
     </style>
 </head>
@@ -331,16 +346,7 @@ export class AuroraPreviewPanel {
     <script>
         const vscode = acquireVsCodeApi();
         
-        function sendEditMessage(componentId, property, value) {
-            vscode.postMessage({
-                command: 'editProperty',
-                componentId: componentId,
-                property: property,
-                value: value
-            });
-        }
-        
-        // Component selection
+        // Component selection - Visual feedback + sync with inspector
         document.querySelectorAll('.component').forEach(el => {
             el.addEventListener('click', (e) => {
                 if (e.target.classList.contains('delete-btn')) return;
@@ -375,7 +381,12 @@ export class AuroraPreviewPanel {
                 const componentId = el.dataset.componentId;
                 const property = el.dataset.property;
                 const value = e.target.value;
-                sendEditMessage(componentId, property, value);
+                vscode.postMessage({
+                    command: 'editProperty',
+                    componentId: componentId,
+                    property: property,
+                    value: value
+                });
             });
         });
         

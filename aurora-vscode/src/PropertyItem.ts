@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+﻿import * as vscode from 'vscode';
 
 export class PropertyItem extends vscode.TreeItem {
     constructor(
@@ -8,7 +8,7 @@ export class PropertyItem extends vscode.TreeItem {
     ) {
         super(label, vscode.TreeItemCollapsibleState.None);
         this.description = value;
-        this.iconPath = new vscode.ThemeIcon('symbol-property');
+        this.iconPath = editable ? new vscode.ThemeIcon('edit') : new vscode.ThemeIcon('eye');
         this.contextValue = editable ? 'editable' : 'readonly';
     }
 }

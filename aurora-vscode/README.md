@@ -1,140 +1,94 @@
-# Aurora Builder VS Code Extension
+﻿# Aurora Builder — VS Code Extension
 
-VS Code plugin for Aurora Builder framework - cross-platform mobile development with Skia rendering.
+Plugin do VS Code para o framework **Aurora Builder**. Fornece visualização de componentes, inspector de propriedades e preview visual em tempo real enquanto você edita C#.
 
-## Features
+## Status
 
-- **Component Palette**: Tree view showing available Aurora components (Button, Text, Container, Input, Image, List, Spacer)
-- **Properties Inspector**: View and edit component properties
-- **Visual Preview**: Live preview of Aurora components with webview rendering
-- **CLI Integration**: Direct access to Superset CLI commands (init, build, run)
-- **Auto-sync**: Preview updates automatically when code changes
+- **Fase atual:** Fase 3 concluída.
+- **Versão:** 0.1.0 (MVP).
 
-## Installation
+## Como Testar na Prática (passo a passo)
 
-### Development Mode
+### Pré-requisitos
 
-1. Clone this repository
-2. Navigate to `aurora-vscode/`
-3. Install dependencies: `npm install`
-4. Compile TypeScript: `npm run compile`
-5. Press F5 in VS Code to launch Extension Development Host
+- **VS Code** 1.80.0 ou superior.
+- **Node.js** 18.x ou superior.
+- **.NET SDK** 8.0+ (somente para comandos `build` e `run`).
 
-### Production Mode
+### Passo 1 — Instalar dependências
 
-```bash
-# Install vsce if not already installed
-npm install -g @vscode/vsce
-
-# Package the extension
-vsce package
-
-# Install the .vsix file in VS Code
+```powershell
+cd D:\projetos\net\SuperSetNet\aurora-vscode
+npm install
 ```
 
-## Usage
+### Passo 2 — Compilar a extensão
 
-### Component Palette
+```powershell
+npm run compile
+```
 
-The Aurora Builder sidebar shows all available components:
-- **Button**: Clickable button component
-- **Text**: Text display component  
-- **Container**: Layout container for child components
-- **Input**: Text input field
-- **Image**: Image display component
-- **List**: Scrollable list component
-- **Spacer**: Vertical/horizontal spacing component
+Se preferir compilar automaticamente a cada alteração:
 
-### Visual Preview
+```powershell
+npm run watch
+```
 
-Open the Aurora Preview panel:
-- Press `Ctrl+Shift+A` (or `Cmd+Shift+A` on Mac)
-- Or use Command Palette: `Aurora Builder: Show Aurora Preview`
+### Passo 3 — Abrir o VS Code em modo desenvolvimento
 
-The preview shows a visual representation of Aurora components detected in the current C# file.
+Na própria pasta `aurora-vscode`:
 
-### CLI Commands
+```powershell
+code .
+```
 
-Access Superset CLI commands from the command palette:
-- **Aurora Builder: Create New Aurora Project**: Initialize a new Aurora project
-- **Aurora Builder: Build Aurora Project**: Build the current project
-- **Aurora Builder: Run Aurora Project**: Run the current project
+Pressione **F5**. Isso abre uma nova janela do VS Code (Extension Development Host) já com a extensão carregada.
 
-## Component Syntax
+### Passo 4 — Criar um arquivo C# com componentes Aurora
 
-The extension recognizes Aurora components in this format:
+Na nova janela, crie um arquivo `Main.cs` (ou use o template existente) com o seguinte conteúdo:
 
 ```csharp
 using Aurora.Core;
 using Aurora.Core.Components;
 
-var app = new AppBuilder()
+new AppBuilder()
     .Add(Container.Create()
         .Child(Text.Create("Hello Aurora!"))
-        .Child(Button.Create("Click Me")))
+        .Child(Button.Create("Tap Me!")))
     .Run();
 ```
 
-## Development
+### Passo 5 — Abrir o preview
 
-### Project Structure
+Use **Ctrl+Shift+A** (Windows/Linux) ou **Cmd+Shift+A** (macOS), ou execute o comando:
 
 ```
-aurora-vscode/
-├── src/
-│   ├── extension.ts          # Main extension entry point
-│   ├── PaletteProvider.ts    # Component palette tree view
-│   ├── InspectorProvider.ts  # Properties inspector tree view
-│   ├── PreviewPanel.ts       # Visual preview webview
-│   ├── AuroraParser.ts       # C# parser for Aurora components
-│   ├── SupersetCLI.ts        # CLI integration
-│   ├── ComponentItem.ts      # Tree item for components
-│   └── PropertyItem.ts       # Tree item for properties
-├── media/
-│   └── icon.svg              # Extension icon
-├── out/                      # Compiled JavaScript
-├── package.json              # Extension manifest
-└── tsconfig.json             # TypeScript configuration
+Aurora Builder: Show Aurora Preview
 ```
 
-### Compiling
+### Passo 6 — Testar a atualização automática
 
-```bash
-npm run compile
-```
+1. Altere `"Hello Aurora!"` para `"Olá Mundo!"`.
+2. Aguarde ~300ms.
+3. O preview será atualizado automaticamente.
+4. Repita trocando `"Tap Me!"` por `"Confirmar"`.
 
-### Watch Mode
+## Funcionalidades Disponíveis
 
-```bash
-npm run watch
-```
+- **Component Palette**: botão para abrir painel com os 7 componentes disponíveis.
+- **Properties Inspector**: exibe propriedades do primeiro componente detectado no código.
+- **Visual Preview**: preview em tempo real dos componentes detectados no arquivo C#.
+- **CLI Integration**: comandos `aurora.init`, `aurora.build`, `aurora.run`.
 
-## Limitations
+## Limitações (Fase 3)
 
-- **Basic Parser**: Uses regex for component detection (MVP implementation)
-- **Preview Style**: Simplified visual representation (not pixel-perfect Skia rendering)
-- **No Drag-and-Drop**: Components must be added via code editing
-- **Property Editing**: View-only in current version
+- O preview usa **HTML/CSS simplificado** (não é Skia real).
+- Suporte a **edição visual bidirecional** vem na Fase 4.
+- **Drag-and-drop** ainda não disponível.
 
-## Future Enhancements
+## Requisitos
 
-- [ ] Drag-and-drop component insertion
-- [ ] Property editing with live preview updates
-- [ ] Advanced C# parsing with Roslyn
-- [ ] Pixel-perfect Skia rendering in preview
-- [ ] Hot reload integration
-- [ ] Component templates and snippets
-
-## Requirements
-
-- VS Code 1.80.0 or higher
-- Node.js 18.0.0 or higher
-- TypeScript 5.3.0 or higher
-
-## License
-
-MIT License - see LICENSE file for details
-
-## Aurora Builder
-
-For more information about Aurora Builder framework, visit the main repository.
+- VS Code 1.80.0+
+- Node.js 18.0.0+
+- TypeScript 5.3.0+

@@ -9,7 +9,6 @@ import { PropertyItem } from './PropertyItem';
 let inspectorProvider: AuroraInspectorProvider;
 let previewUpdateTimeout: NodeJS.Timeout;
 
-// Debounce function to prevent excessive parsing during typing
 function debounce<T extends (...args: any[]) => any>(
     func: T,
     wait: number
@@ -23,68 +22,85 @@ function debounce<T extends (...args: any[]) => any>(
 
 export function activate(context: vscode.ExtensionContext) {
     console.log('Aurora Builder extension is now active!');
-    
-    // Register palette view
+
     const paletteProvider = new AuroraPaletteProvider();
     vscode.window.registerTreeDataProvider('auroraPalette', paletteProvider);
-    
-    // Register inspector view
+
     inspectorProvider = new AuroraInspectorProvider();
     vscode.window.registerTreeDataProvider('auroraInspector', inspectorProvider);
-    
-    // Register commands
+
     const showPreviewCommand = vscode.commands.registerCommand('aurora.showPreview', () => {
         AuroraPreviewPanel.createOrShow();
     });
-    
+
     const buildCommand = vscode.commands.registerCommand('aurora.build', () => {
         SupersetCLI.build();
     });
-    
+
     const runCommand = vscode.commands.registerCommand('aurora.run', () => {
         SupersetCLI.run();
     });
-    
+
     const initCommand = vscode.commands.registerCommand('aurora.init', async () => {
         const name = await vscode.window.showInputBox({
             prompt: 'Enter project name',
             placeHolder: 'MyAuroraApp'
         });
-        
+
         if (name) {
             SupersetCLI.init(name);
         }
     });
-    
-    // Debounced update function for better performance
+
+    const selectComponentCommand = vscode.commands.registerCommand('aurora.selectComponent', (componentId: string, line: number) => {
+        const editor = vscode.window.activeTextEditor;
+        if (!editor) return;
+
+        const code = editor.document.getText();
+        const components = AuroraParser.parseComponents(code);
+
+        const selected = components.find(c => {
+            const matches = code.match(new RegExp(c.type + '\\\\.Create\\\\(', 'g'));
+            const firstMatch = matches ? code.indexOf(matches[0]) : -1;
+            return firstMatch !== -1 && firstMatch <= code.indexOf(c.type + '.Create');
+        });
+
+        const comp = selected || components[0];
+        if (comp) {
+            showComponentProperties(comp.type, comp.arguments);
+
+            const range = new vscode.Range(line - 1, 0, line - 1, 100);
+            editor.selection = new vscode.Selection(range.start, range.end);
+            editor.revealRange(range);
+        }
+    });
+
     const debouncedUpdate = debounce(() => {
         const editor = vscode.window.activeTextEditor;
         if (editor && editor.document.languageId === 'csharp') {
             AuroraPreviewPanel.currentPanel?.update();
             updateInspector(editor.document.getText());
         }
-    }, 300); // 300ms debounce delay
-    
-    // Register document change listener for preview updates with debouncing
+    }, 300);
+
     const documentChangeDisposable = vscode.workspace.onDidChangeTextDocument(event => {
         if (event.document.languageId === 'csharp') {
             debouncedUpdate();
         }
     });
-    
-    // Register cursor change listener for component selection
+
     const cursorChangeDisposable = vscode.window.onDidChangeTextEditorSelection(event => {
         if (event.textEditor.document.languageId === 'csharp') {
             updateInspectorForSelection(event.textEditor.document, event.selections[0]);
         }
     });
-    
-    // Add disposables to context
+
     context.subscriptions.push(
         showPreviewCommand,
         buildCommand,
         runCommand,
         initCommand,
+        selectComponentCommand,
         documentChangeDisposable,
         cursorChangeDisposable
     );
@@ -93,34 +109,29 @@ export function activate(context: vscode.ExtensionContext) {
 function updateInspector(code: string) {
     const components = AuroraParser.parseComponents(code);
     if (components.length > 0) {
-        const firstComponent = components[0];
-        const properties = AuroraParser.getProperties(firstComponent.type, firstComponent.arguments);
-        const propertyItems = properties.map(prop => 
-            new PropertyItem(prop.name, prop.value, prop.type !== 'readonly')
-        );
-        inspectorProvider.refresh(propertyItems);
+        showComponentProperties(components[0].type, components[0].arguments);
     } else {
-        inspectorProvider.refresh([]);
+        inspectorProvider.refresh(undefined, []);
     }
+}
+
+function showComponentProperties(componentType: string, argumentsStr: string) {
+    const properties = AuroraParser.getProperties(componentType, argumentsStr);
+    const propertyItems = properties.map(prop =>
+        new PropertyItem(prop.name, prop.value, prop.type !== 'readonly')
+    );
+    inspectorProvider.refresh(componentType, propertyItems);
 }
 
 function updateInspectorForSelection(document: vscode.TextDocument, selection: vscode.Selection) {
     const code = document.getText();
-    const offset = document.offsetAt(selection.active);
+    const cursorLine = selection.active.line + 1;
     const components = AuroraParser.parseComponents(code);
-    
-    // Find component at cursor position
-    const selectedComponent = components.find(comp => {
-        const componentStart = code.indexOf(`${comp.type}.Create`, Math.max(0, offset - 100));
-        return componentStart !== -1 && componentStart <= offset;
-    });
-    
+
+    const selectedComponent = components.find(comp => comp.line === cursorLine) || components[0];
+
     if (selectedComponent) {
-        const properties = AuroraParser.getProperties(selectedComponent.type, selectedComponent.arguments);
-        const propertyItems = properties.map(prop => 
-            new PropertyItem(prop.name, prop.value, prop.type !== 'readonly')
-        );
-        inspectorProvider.refresh(propertyItems);
+        showComponentProperties(selectedComponent.type, selectedComponent.arguments);
     }
 }
 
