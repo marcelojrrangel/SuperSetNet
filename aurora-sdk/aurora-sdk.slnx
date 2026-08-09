@@ -5,6 +5,15 @@
   <Folder Name="/src/">
     <Project Path="src/Aurora.Core/Aurora.Core.csproj" />
   </Folder>
+  <Folder Name="/cli/">
+    <Project Path="cli/Superset.Cli/Superset.Cli.csproj" />
+  </Folder>
+  <Folder Name="/android/">
+    <Project Path="src/Aurora.Android/Aurora.Android.csproj" />
+  </Folder>
+  <Folder Name="/web/">
+    <Project Path="src/Aurora.Web/Aurora.Web.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Aurora.Core.Tests/Aurora.Core.Tests.csproj" />
   </Folder>

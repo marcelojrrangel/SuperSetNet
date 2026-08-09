@@ -37,8 +37,29 @@ export function activate(context: vscode.ExtensionContext) {
         SupersetCLI.build();
     });
 
+    const buildAndroidCommand = vscode.commands.registerCommand('aurora.buildAndroid', () => {
+        SupersetCLI.build('android');
+    });
+
+    const buildWebCommand = vscode.commands.registerCommand('aurora.buildWeb', () => {
+        SupersetCLI.build('web');
+    });
+
+    const buildAllCommand = vscode.commands.registerCommand('aurora.buildAll', () => {
+        SupersetCLI.build('all');
+    });
+
     const runCommand = vscode.commands.registerCommand('aurora.run', () => {
         SupersetCLI.run();
+    });
+
+    const runPlatformCommand = vscode.commands.registerCommand('aurora.runPlatform', async () => {
+        const platform = await vscode.window.showQuickPick(['android', 'web', 'desktop'], {
+            placeHolder: 'Select target platform to run'
+        });
+        if (platform) {
+            SupersetCLI.run(platform);
+        }
     });
 
     const initCommand = vscode.commands.registerCommand('aurora.init', async () => {
@@ -52,26 +73,35 @@ export function activate(context: vscode.ExtensionContext) {
         }
     });
 
-    const selectComponentCommand = vscode.commands.registerCommand('aurora.selectComponent', (componentId: string, line: number) => {
+    const selectComponentCommand = vscode.commands.registerCommand('aurora.selectComponent', (componentId: string, line?: number) => {
         const editor = vscode.window.activeTextEditor;
         if (!editor) return;
 
         const code = editor.document.getText();
         const components = AuroraParser.parseComponents(code);
 
-        const selected = components.find(c => {
-            const matches = code.match(new RegExp(c.type + '\\\\.Create\\\\(', 'g'));
-            const firstMatch = matches ? code.indexOf(matches[0]) : -1;
-            return firstMatch !== -1 && firstMatch <= code.indexOf(c.type + '.Create');
-        });
+        let comp: any = undefined;
+        if (componentId) {
+            const [, type, indexStr] = componentId.match(/^(\w+)-(\d+)$/) || [];
+            const index = parseInt(indexStr);
+            if (type && !isNaN(index)) {
+                const matches = components.filter(c => c.type === type);
+                comp = matches[index];
+            }
+        }
+        if (!comp && line) {
+            comp = components.find(c => c.line === line);
+        }
 
-        const comp = selected || components[0];
         if (comp) {
             showComponentProperties(comp.type, comp.arguments);
 
-            const range = new vscode.Range(line - 1, 0, line - 1, 100);
-            editor.selection = new vscode.Selection(range.start, range.end);
-            editor.revealRange(range);
+            const targetLine = Math.max(0, comp.line - 1);
+            if (targetLine < editor.document.lineCount) {
+                const range = new vscode.Range(targetLine, 0, targetLine, editor.document.lineAt(targetLine).text.length);
+                editor.selection = new vscode.Selection(range.start, range.end);
+                editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+            }
         }
     });
 
@@ -98,7 +128,11 @@ export function activate(context: vscode.ExtensionContext) {
     context.subscriptions.push(
         showPreviewCommand,
         buildCommand,
+        buildAndroidCommand,
+        buildWebCommand,
+        buildAllCommand,
         runCommand,
+        runPlatformCommand,
         initCommand,
         selectComponentCommand,
         documentChangeDisposable,
@@ -128,7 +162,7 @@ function updateInspectorForSelection(document: vscode.TextDocument, selection: v
     const cursorLine = selection.active.line + 1;
     const components = AuroraParser.parseComponents(code);
 
-    const selectedComponent = components.find(comp => comp.line === cursorLine) || components[0];
+    const selectedComponent = components.find(comp => comp.line === cursorLine);
 
     if (selectedComponent) {
         showComponentProperties(selectedComponent.type, selectedComponent.arguments);

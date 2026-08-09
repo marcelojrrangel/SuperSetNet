@@ -86,36 +86,35 @@ Fusão da orquestração multi-agente do [AIOX Core](https://github.com/marceloj
 5. **Apenas `@aiox-devops` pode fazer push** — Todos os outros agentes são read-only no git push.
 6. **Regra dos 2 minutos** — Se uma tarefa leva mais de 5 minutos, divida-a mais.
 7. **Otimização de tokens no brownfield** — Use a skill `codenavi` em 3 camadas (estrutura → assinaturas → detalhe) ao explorar codebases existentes. Nunca leia arquivos brutos sem antes mapear assinaturas.
+7a. **RTK não se aplica às tools AIOX** — RTK (Rust Token Killer) é uma CLI para comandos shell (`git`, `npm`, `ls`, `grep`, `find`, `read`, etc.). As tools AIOX (`model-router`, `model-ping`, `usage-report`, etc.) são plugins TypeScript que usam `fetch` direto e `fs.readFileSync` — RTK não as envolve. Use RTK para TODA invocação de shell que você fizer manualmente, mas não tente "aplicar RTK" às tools.
 8. **Resiliência é obrigatória** — Quando o código envolver transações distribuídas, SAGA ou mensageria, a skill `verification-before-completion` deve validar cenários de falha (queda de rede, timeout, mensagens duplicadas).
-9. **Roteamento automático de modelos** — O framework usa cascata de modelos para nunca parar por falta de saldo. Use `model-router` antes de dispatchar subagentes. Fluxo: Free Zen → Go Free → Go Pago → Zen Pago → Usuário. Troca dinâmica via prompt continua disponível ("Use opencode/claude-opus-4-8 para esta decisão").
-10. **Status automático do projeto** — Ao iniciar sessão ou primeira tarefa, mostrar `/aiox-status` (consumo Go, saldo restante, viabilidade). Se viabilidade for VERMELHO, alertar mas NÃO bloquear — o dev decide. Use `project-feasibility` antes de tarefas significativas.
+9. **Roteamento automático de modelos** — O framework usa cascata de modelos para nunca parar por falta de saldo. Use `model-router` antes de dispatchar subagentes. Fluxo: Free Zen → Zen Pago → Usuário. Sem plano Go. Troca dinâmica via prompt continua disponível ("Use opencode/claude-opus-4-8 para esta decisão").
+10. **Status automático do projeto** — Ao iniciar sessão ou primeira tarefa, mostrar `/aiox-status` (uso Free Zen vs Zen Pago, viabilidade). Use `project-feasibility` antes de tarefas significativas.
 
 ## Roteamento de Modelos
 
-### Cascata Automática
+### Cascata Automática (sem plano Go)
 
-O `model-router` tenta 4 tiers na ordem antes de perguntar ao usuário:
+O `model-router` tenta 2 tiers antes de perguntar ao usuário:
 
 | Tier | Provider | Custo | Quando Usar |
 |------|----------|-------|-------------|
 | 1. Free Zen | `opencode/` | $0 | Sempre tentar primeiro |
-| 2. Go Free | `opencode-go/` | $0 (rate-limited) | Se Free Zen falhar |
-| 3. Go Pago | `opencode-go/` | Tokens do saldo Go | Trabalho especializado |
-| 4. Zen Pago | `opencode/` | $$/1M tokens | Decisões críticas |
-| 5. Usuário | — | — | Último recurso |
+| 2. Zen Pago | `opencode/` | $$/1M tokens | Fallback para trabalho especializado |
+| 3. Usuário | — | — | Último recurso |
 
 ### Modelos por Categoria
 
-| Categoria | Free Zen | Go Free | Go Pago | Zen Pago |
-|-----------|----------|---------|---------|----------|
-| Orquestração | `claude-haiku-4.5` | `deepseek-v4-flash` | `deepseek-v4-pro` | `claude-sonnet-5` |
-| Brainstorming | `claude-haiku-4.5` | `deepseek-v4-flash` | `glm-5.2` | `claude-sonnet-5` |
-| Planejamento | `claude-haiku-4.5` | `deepseek-v4-flash` | `glm-5.2` | `claude-sonnet-5` |
-| Implementação | `claude-haiku-4.5` | `mimo-v2.5` | `kimi-k2.7-code` | `claude-sonnet-5` |
-| Review/QA | `claude-haiku-4.5` | `deepseek-v4-flash` | `glm-5.2` | `claude-opus-4-8` |
-| Testes | `claude-haiku-4.5` | `mimo-v2.5` | `qwen3.7-plus` | `claude-sonnet-5` |
-| Documentação | `claude-haiku-4.5` | `deepseek-v4-flash` | `qwen3.7-plus` | `claude-haiku-4.5` |
-| DevOps | `claude-haiku-4.5` | `deepseek-v4-flash` | `qwen3.7-plus` | `claude-haiku-4.5` |
+| Categoria | Free Zen | Zen Pago (fallback) |
+|-----------|----------|---------------------|
+| Orquestração | `claude-haiku-4.5` | `claude-sonnet-5` |
+| Brainstorming | `claude-haiku-4.5` | `claude-sonnet-5` |
+| Planejamento | `claude-haiku-4.5` | `claude-sonnet-5` |
+| Implementação | `claude-haiku-4.5` | `claude-sonnet-5` |
+| Review/QA | `claude-haiku-4.5` | `claude-opus-4-8` |
+| Testes | `claude-haiku-4.5` | `claude-sonnet-5` |
+| Documentação | `claude-haiku-4.5` | — |
+| DevOps | `claude-haiku-4.5` | — |
 
 ### Tools de Roteamento
 
@@ -123,21 +122,21 @@ O `model-router` tenta 4 tiers na ordem antes de perguntar ao usuário:
 |------|--------|
 | `model-ping` | Verifica se um modelo está disponível (probe 1 token, timeout 5s, cache 5min) |
 | `model-router` | Cascata automática por categoria + logging em `.opencode/logs/model-usage.jsonl` |
-| `usage-report` | Relatório de consumo Go ($12/5h, $30/semana, $60/mês) com barras $, reset timer e modelos Free |
+| `usage-report` | Relatório de uso (contagem Free Zen vs Zen Pago, top modelos) |
 | `project-feasibility` | Análise de viabilidade de tarefa: custo estimado vs saldo, verde/amarelo/vermelho |
-| `cost-estimator` | Estimativa de custo em 3 tiers (economy/balanced/premium) com comparativo de qualidade |
+| `cost-estimator` | Estimativa de custo em 3 tiers (economy=Free Zen grátis, balanced=Zen Pago Sonnet, premium=Zen Pago Opus) |
 
 ### Uso
 
 ```
 # O orchestrator usa automaticamente:
 model-router({ category: "brainstorming" })
-→ Retorna: { selected_model: "opencode-go/glm-5.2", tier: "go_pago" }
+→ Retorna: { selected_model: "opencode/claude-haiku-4.5", tier: "free_zen" }
 
 # Troca manual via prompt:
 "Use opencode/claude-opus-4-8 para esta decisão de arquitetura"
 
-# Ver relatório de consumo:
+# Ver relatório de uso:
 usage-report({ period: "session" })  # ou "today" ou "all"
 ```
 

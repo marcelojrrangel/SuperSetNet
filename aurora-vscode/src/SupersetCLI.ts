@@ -1,9 +1,9 @@
-﻿import * as vscode from 'vscode';
+import * as vscode from 'vscode';
 
 export class SupersetCLI {
-    static async build(): Promise<void> {
+    static async build(target: string = 'all', configuration: string = 'Release'): Promise<void> {
         const terminal = vscode.window.createTerminal('Aurora Build');
-        terminal.sendText('superset build');
+        terminal.sendText(`superset build --target ${target} --configuration ${configuration}`);
         terminal.show();
     }
     

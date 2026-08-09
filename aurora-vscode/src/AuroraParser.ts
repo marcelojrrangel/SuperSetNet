@@ -83,18 +83,29 @@ export class AuroraParser {
 
     static updateProperty(code: string, componentType: string, index: number, property: string, newValue: string): string {
         const lines = code.split('\n');
-        const componentRegex = new RegExp(`(${componentType}\\.Create\\([^)]*)`);
+        const componentRegex = new RegExp(`(${componentType}\\.Create\\()([^)]*)(\\))`);
         let found = 0;
         for (let i = 0; i < lines.length; i++) {
             const match = lines[i].match(componentRegex);
             if (match) {
                 if (found === index) {
-                    const currentArgs = match[1];
-                    const propRegex = new RegExp(`${property}\\s*=\\s*"[^"]*"`);
-                    if (propRegex.test(currentArgs)) {
-                        lines[i] = lines[i].replace(propRegex, `${property}="${newValue}"`);
+                    const args = match[2];
+                    const isMainProp = (property === 'Label' && componentType === 'Button') ||
+                                       (property === 'Content' && componentType === 'Text') ||
+                                       (property === 'Placeholder' && componentType === 'Input') ||
+                                       (property === 'Source' && componentType === 'Image');
+                    
+                    if (isMainProp && (args.startsWith('"') || args.startsWith("'") || args.trim() === '' || !args.includes('='))) {
+                        lines[i] = lines[i].replace(componentRegex, `$1"${newValue}"$3`);
+                    } else if (property === 'Size' && componentType === 'Spacer') {
+                        lines[i] = lines[i].replace(componentRegex, `$1${newValue}$3`);
                     } else {
-                        lines[i] = lines[i].replace(componentType, `${property}="${newValue}", ${componentType}`);
+                        const propRegex = new RegExp(`${property}\\s*=\\s*"[^"]*"`);
+                        if (propRegex.test(args)) {
+                            lines[i] = lines[i].replace(propRegex, `${property}="${newValue}"`);
+                        } else {
+                            lines[i] = lines[i].replace(componentRegex, `$1"${newValue}"$3`);
+                        }
                     }
                     break;
                 }
@@ -108,7 +119,8 @@ export class AuroraParser {
         const lines = code.split('\n');
         const indent = this.detectIndent(code);
         const newLine = `${indent}${indent}.${componentType}.Create("new ${componentType}")`;
-        lines.splice(lineNumber, 0, newLine);
+        const targetLine = Math.min(Math.max(0, lineNumber), lines.length);
+        lines.splice(targetLine, 0, newLine);
         return lines.join('\n');
     }
 
@@ -127,6 +139,30 @@ export class AuroraParser {
         return lines.join('\n');
     }
 
+    static reorderComponents(code: string, sourceIndex: number, targetIndex: number): string {
+        const components = this.parseComponents(code);
+        if (sourceIndex < 0 || sourceIndex >= components.length || targetIndex < 0 || targetIndex >= components.length) {
+            return code;
+        }
+        if (sourceIndex === targetIndex) return code;
+
+        const sourceComp = components[sourceIndex];
+        const targetComp = components[targetIndex];
+        const lines = code.split('\n');
+
+        const sourceLineIdx = sourceComp.line - 1;
+        const targetLineIdx = targetComp.line - 1;
+        if (sourceLineIdx < 0 || sourceLineIdx >= lines.length || targetLineIdx < 0 || targetLineIdx >= lines.length) {
+            return code;
+        }
+
+        const [movedLine] = lines.splice(sourceLineIdx, 1);
+        const insertAt = targetLineIdx;
+
+        lines.splice(Math.max(0, Math.min(lines.length, insertAt)), 0, movedLine);
+        return lines.join('\n');
+    }
+
     static detectIndent(code: string): string {
         const lines = code.split('\n');
         for (const line of lines) {
@@ -137,4 +173,4 @@ export class AuroraParser {
         }
         return '    ';
     }
-}
+}

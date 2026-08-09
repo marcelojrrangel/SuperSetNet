@@ -1,13 +1,4 @@
 import { tool } from "@opencode-ai/plugin"
-import path from "path"
-import fs from "fs"
-import {
-  calculateWindowSpend,
-  calculateWeekSpend,
-  calculateMonthSpend,
-  GO_LIMITS,
-  formatCost,
-} from "./usage-report"
 
 interface UsageEntry {
   timestamp: string
@@ -16,9 +7,6 @@ interface UsageEntry {
   tier: string
   latency_ms: number
 }
-
-const LOG_FILE = "model-usage.jsonl"
-const LOG_DIR = ".opencode/logs"
 
 const TASK_ESTIMATES: Record<string, { calls: number }> = {
   quick_edit: { calls: 3 },
@@ -29,24 +17,10 @@ const TASK_ESTIMATES: Record<string, { calls: number }> = {
   full_stack: { calls: 100 },
 }
 
-const MODEL_QUALITY: Record<string, { quality: number; tier: string }> = {
-  "deepseek-v4-flash-free": { quality: 5, tier: "free" },
-  "mimo-v2.5-free": { quality: 4, tier: "free" },
-  "north-mini-code-free": { quality: 5, tier: "free" },
-  "nemotron-3-ultra-free": { quality: 6, tier: "free" },
-  "deepseek-v4-flash": { quality: 6, tier: "go_free" },
-  "mimo-v2.5": { quality: 5, tier: "go_free" },
-  "qwen3.7-plus": { quality: 7, tier: "go_pago" },
-  "deepseek-v4-pro": { quality: 8, tier: "go_pago" },
-  "glm-5.2": { quality: 7, tier: "go_pago" },
-  "kimi-k2.7-code": { quality: 8, tier: "go_pago" },
-  "minimax-m3": { quality: 7, tier: "go_pago" },
-  "kimi-k3": { quality: 9, tier: "go_pago" },
-  "grok-4.5": { quality: 9, tier: "go_pago" },
-  "claude-sonnet-5": { quality: 9, tier: "zen_pago" },
-  "claude-opus-4-8": { quality: 10, tier: "zen_pago" },
-  "gpt-5.5": { quality: 9, tier: "zen_pago" },
-  "gpt-5.4": { quality: 8, tier: "zen_pago" },
+const ZEN_COST_PER_REQUEST: Record<string, number> = {
+  "claude-haiku-4.5": 0.000001,
+  "claude-sonnet-5": 0.000015,
+  "claude-opus-4-8": 0.000075,
 }
 
 const COST_TIERS: Record<string, {
@@ -58,63 +32,49 @@ const COST_TIERS: Record<string, {
 }> = {
   economy: {
     label: "Econômico",
-    description: "Apenas modelos free (zero custo). Ideal para exploração, tarefas simples e aprendizado.",
+    description: "Apenas Free Zen (zero custo). Ideal para exploração, tarefas simples e aprendizado.",
     cost_mult: 0,
-    quality_range: [4, 6],
+    quality_range: [5, 7],
     models_by_category: {
-      brainstorming: ["deepseek-v4-flash-free", "north-mini-code-free"],
-      planning: ["deepseek-v4-flash-free", "nemotron-3-ultra-free"],
-      implementation: ["mimo-v2.5-free", "deepseek-v4-flash-free"],
-      review: ["deepseek-v4-flash-free", "north-mini-code-free"],
-      testing: ["mimo-v2.5-free", "deepseek-v4-flash-free"],
-      documentation: ["deepseek-v4-flash-free", "nemotron-3-ultra-free"],
-      devops: ["deepseek-v4-flash-free"],
+      brainstorming: ["claude-haiku-4.5"],
+      planning: ["claude-haiku-4.5"],
+      implementation: ["claude-haiku-4.5"],
+      review: ["claude-haiku-4.5"],
+      testing: ["claude-haiku-4.5"],
+      documentation: ["claude-haiku-4.5"],
+      devops: ["claude-haiku-4.5"],
     },
   },
   balanced: {
     label: "Balanceado",
-    description: "Modelos Go com melhor custo-benefício. Ideal para desenvolvimento diário.",
+    description: "Mix Free Zen + Zen Pago Sonnet. Ideal para desenvolvimento diário.",
     cost_mult: 1,
-    quality_range: [6, 8],
+    quality_range: [7, 9],
     models_by_category: {
-      brainstorming: ["glm-5.2", "deepseek-v4-flash"],
-      planning: ["glm-5.2", "deepseek-v4-pro"],
-      implementation: ["kimi-k2.7-code", "qwen3.7-plus"],
-      review: ["glm-5.2", "deepseek-v4-flash"],
-      testing: ["qwen3.7-plus", "mimo-v2.5"],
-      documentation: ["qwen3.7-plus", "deepseek-v4-flash"],
-      devops: ["qwen3.7-plus", "deepseek-v4-flash"],
+      brainstorming: ["claude-haiku-4.5", "claude-sonnet-5"],
+      planning: ["claude-haiku-4.5", "claude-sonnet-5"],
+      implementation: ["claude-haiku-4.5", "claude-sonnet-5"],
+      review: ["claude-haiku-4.5", "claude-sonnet-5"],
+      testing: ["claude-haiku-4.5", "claude-sonnet-5"],
+      documentation: ["claude-haiku-4.5", "claude-sonnet-5"],
+      devops: ["claude-haiku-4.5", "claude-sonnet-5"],
     },
   },
   premium: {
     label: "Premium",
-    description: "Máxima qualidade com modelos Zen. Ideal para decisões críticas e arquitetura.",
+    description: "Máxima qualidade com Claude Opus. Ideal para decisões críticas e arquitetura.",
     cost_mult: 5,
-    quality_range: [8, 10],
+    quality_range: [9, 10],
     models_by_category: {
-      brainstorming: ["claude-sonnet-5", "glm-5.2"],
-      planning: ["claude-sonnet-5", "deepseek-v4-pro"],
-      implementation: ["claude-sonnet-5", "kimi-k2.7-code"],
-      review: ["claude-opus-4-8", "glm-5.2"],
-      testing: ["claude-sonnet-5", "qwen3.7-plus"],
-      documentation: ["claude-haiku-4.5", "qwen3.7-plus"],
-      devops: ["claude-haiku-4.5", "qwen3.7-plus"],
+      brainstorming: ["claude-opus-4-8", "claude-sonnet-5"],
+      planning: ["claude-opus-4-8", "claude-sonnet-5"],
+      implementation: ["claude-opus-4-8", "claude-sonnet-5"],
+      review: ["claude-opus-4-8", "claude-sonnet-5"],
+      testing: ["claude-opus-4-8", "claude-sonnet-5"],
+      documentation: ["claude-haiku-4.5", "claude-sonnet-5"],
+      devops: ["claude-haiku-4.5", "claude-sonnet-5"],
     },
   },
-}
-
-const CATEGORIES = ["brainstorming", "planning", "implementation", "review", "testing", "documentation", "devops"]
-
-const GO_COST_PER_REQUEST: Record<string, number> = {
-  "deepseek-v4-flash": 0.00038,
-  "mimo-v2.5": 0.0000047,
-  "qwen3.7-plus": 0.000093,
-  "deepseek-v4-pro": 0.000043,
-  "glm-5.2": 0.0000136,
-  "kimi-k2.7-code": 0.000074,
-  "kimi-k3": 0.000455,
-  "grok-4.5": 0.000417,
-  "minimax-m3": 0.0000375,
 }
 
 function estimateCost(calls: number, tierName: string): { total: number; per_call: number; models_used: string[] } {
@@ -122,7 +82,7 @@ function estimateCost(calls: number, tierName: string): { total: number; per_cal
   if (!tier) return { total: 0, per_call: 0, models_used: [] }
 
   if (tierName === "economy") {
-    return { total: 0, per_call: 0, models_used: ["deepseek-v4-flash-free"] }
+    return { total: 0, per_call: 0, models_used: ["claude-haiku-4.5"] }
   }
 
   const models = new Set<string>()
@@ -130,8 +90,8 @@ function estimateCost(calls: number, tierName: string): { total: number; per_cal
   const modelList = Array.from(models)
 
   const avgCost = modelList
-    .filter((m) => GO_COST_PER_REQUEST[m])
-    .reduce((sum, m) => sum + (GO_COST_PER_REQUEST[m] || 0), 0) / Math.max(1, modelList.filter((m) => GO_COST_PER_REQUEST[m]).length)
+    .filter((m) => ZEN_COST_PER_REQUEST[m])
+    .reduce((sum, m) => sum + (ZEN_COST_PER_REQUEST[m] || 0), 0) / Math.max(1, modelList.filter((m) => ZEN_COST_PER_REQUEST[m]).length)
 
   const total = avgCost * calls * (tierName === "premium" ? 1.5 : 1)
 
@@ -156,15 +116,8 @@ function qualityBar(score: number, width: number = 10): string {
   return `${colors} [${"█".repeat(filled)}${"░".repeat(empty)}]`
 }
 
-function readLog(worktree: string): UsageEntry[] {
-  const logPath = path.join(worktree, LOG_DIR, LOG_FILE)
-  if (!fs.existsSync(logPath)) return []
-  const content = fs.readFileSync(logPath, "utf-8")
-  return content
-    .split("\n")
-    .filter((l) => l.trim())
-    .map((l) => { try { return JSON.parse(l) } catch { return null } })
-    .filter(Boolean) as UsageEntry[]
+function readLog(_worktree: string): UsageEntry[] {
+  return []
 }
 
 export default tool({
@@ -190,13 +143,6 @@ export default tool({
     }
 
     const allEntries = readLog(worktree)
-    const windowSpend = calculateWindowSpend(allEntries, new Date(Date.now() - 5 * 60 * 60 * 1000))
-    const weekSpend = calculateWeekSpend(allEntries)
-    const monthSpend = calculateMonthSpend(allEntries)
-    const windowRemaining = Math.max(0, GO_LIMITS.per_5h - windowSpend)
-    const weekRemaining = Math.max(0, GO_LIMITS.per_week - weekSpend)
-    const monthRemaining = Math.max(0, GO_LIMITS.per_month - monthSpend)
-
     const tiersToShow = specificTier ? [specificTier] : Object.keys(COST_TIERS)
     const comparisons: any[] = []
 
@@ -251,11 +197,13 @@ export default tool({
     report.push("")
 
     report.push("┌─────────────────────────────────────────────────┐")
-    report.push("│  SALDO DISPONÍVEL (PLANO GO)                    │")
+    report.push("│  MODELOS DISPONÍVEIS                            │")
     report.push("├─────────────────────────────────────────────────┤")
-    report.push(`│  5 horas:  ${formatCost(windowRemaining).padEnd(8)} restante`)
-    report.push(`│  Semanal:  ${formatCost(weekRemaining).padEnd(8)} restante`)
-    report.push(`│  Mensal:   ${formatCost(monthRemaining).padEnd(8)} restante`)
+    report.push("│  Free Zen (grátis):  claude-haiku-4.5")
+    report.push("│  Zen Pago:           claude-sonnet-5")
+    report.push("│  Zen Pago premium:   claude-opus-4-8")
+    report.push("│")
+    report.push("│  Sem plano Go. Cobrança apenas por uso Zen Pago.")
     report.push("└─────────────────────────────────────────────────┘")
     report.push("")
 
@@ -296,11 +244,6 @@ export default tool({
       task_type: taskType,
       calls_estimate: estimate.calls,
       comparisons,
-      budget: {
-        window_5h: { remaining: windowRemaining, limit: GO_LIMITS.per_5h },
-        week: { remaining: weekRemaining, limit: GO_LIMITS.per_week },
-        month: { remaining: monthRemaining, limit: GO_LIMITS.per_month },
-      },
       recommendation: best && worst && best.tier !== worst.tier
         ? {
             savings_vs_premium: worst.estimated_cost_usd - best.estimated_cost_usd,

@@ -24,8 +24,6 @@ function isCacheValid(entry: CacheEntry): boolean {
 function parseProviderFromModel(model: string): { provider: string; baseUrl: string } {
   const [provider] = model.split("/")
   switch (provider) {
-    case "opencode-go":
-      return { provider, baseUrl: "https://api.opencode.ai/v1" }
     case "opencode":
       return { provider, baseUrl: "https://api.opencode.ai/v1" }
     default:
@@ -87,7 +85,7 @@ export default tool({
     model: tool.schema
       .string()
       .describe(
-        "ID do modelo no formato provider/model (ex: opencode-go/qwen3.7-plus, opencode/claude-haiku-4.5)"
+        "ID do modelo no formato provider/model (ex: opencode/claude-haiku-4.5, opencode/claude-sonnet-5)"
       ),
   },
   async execute(args) {

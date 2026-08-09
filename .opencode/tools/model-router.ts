@@ -34,51 +34,33 @@ const LOG_FILE = "model-usage.jsonl"
 const CATEGORY_MODELS: Record<string, ModelTier[]> = {
   orchestration: [
     { model: "opencode/claude-haiku-4.5", tier: "free_zen", tierLabel: "Free Zen" },
-    { model: "opencode-go/deepseek-v4-flash", tier: "go_free", tierLabel: "Go Free" },
-    { model: "opencode-go/deepseek-v4-pro", tier: "go_pago", tierLabel: "Go Pago" },
     { model: "opencode/claude-sonnet-5", tier: "zen_pago", tierLabel: "Zen Pago" },
   ],
   brainstorming: [
     { model: "opencode/claude-haiku-4.5", tier: "free_zen", tierLabel: "Free Zen" },
-    { model: "opencode-go/deepseek-v4-flash", tier: "go_free", tierLabel: "Go Free" },
-    { model: "opencode-go/glm-5.2", tier: "go_pago", tierLabel: "Go Pago" },
     { model: "opencode/claude-sonnet-5", tier: "zen_pago", tierLabel: "Zen Pago" },
   ],
   planning: [
     { model: "opencode/claude-haiku-4.5", tier: "free_zen", tierLabel: "Free Zen" },
-    { model: "opencode-go/deepseek-v4-flash", tier: "go_free", tierLabel: "Go Free" },
-    { model: "opencode-go/glm-5.2", tier: "go_pago", tierLabel: "Go Pago" },
     { model: "opencode/claude-sonnet-5", tier: "zen_pago", tierLabel: "Zen Pago" },
   ],
   implementation: [
     { model: "opencode/claude-haiku-4.5", tier: "free_zen", tierLabel: "Free Zen" },
-    { model: "opencode-go/mimo-v2.5", tier: "go_free", tierLabel: "Go Free" },
-    { model: "opencode-go/kimi-k2.7-code", tier: "go_pago", tierLabel: "Go Pago" },
     { model: "opencode/claude-sonnet-5", tier: "zen_pago", tierLabel: "Zen Pago" },
   ],
   review: [
     { model: "opencode/claude-haiku-4.5", tier: "free_zen", tierLabel: "Free Zen" },
-    { model: "opencode-go/deepseek-v4-flash", tier: "go_free", tierLabel: "Go Free" },
-    { model: "opencode-go/glm-5.2", tier: "go_pago", tierLabel: "Go Pago" },
     { model: "opencode/claude-opus-4-8", tier: "zen_pago", tierLabel: "Zen Pago" },
   ],
   testing: [
     { model: "opencode/claude-haiku-4.5", tier: "free_zen", tierLabel: "Free Zen" },
-    { model: "opencode-go/mimo-v2.5", tier: "go_free", tierLabel: "Go Free" },
-    { model: "opencode-go/qwen3.7-plus", tier: "go_pago", tierLabel: "Go Pago" },
     { model: "opencode/claude-sonnet-5", tier: "zen_pago", tierLabel: "Zen Pago" },
   ],
   documentation: [
     { model: "opencode/claude-haiku-4.5", tier: "free_zen", tierLabel: "Free Zen" },
-    { model: "opencode-go/deepseek-v4-flash", tier: "go_free", tierLabel: "Go Free" },
-    { model: "opencode-go/qwen3.7-plus", tier: "go_pago", tierLabel: "Go Pago" },
-    { model: "opencode/claude-haiku-4.5", tier: "zen_pago", tierLabel: "Zen Pago" },
   ],
   devops: [
     { model: "opencode/claude-haiku-4.5", tier: "free_zen", tierLabel: "Free Zen" },
-    { model: "opencode-go/deepseek-v4-flash", tier: "go_free", tierLabel: "Go Free" },
-    { model: "opencode-go/qwen3.7-plus", tier: "go_pago", tierLabel: "Go Pago" },
-    { model: "opencode/claude-haiku-4.5", tier: "zen_pago", tierLabel: "Zen Pago" },
   ],
 }
 
@@ -161,7 +143,7 @@ function appendLog(worktree: string, entry: object): void {
 
 export default tool({
   description:
-    "Roteador automático de modelos com cascata inteligente. Tenta 4 tiers na ordem: Free Zen → Go Free → Go Pago → Zen Pago. Se todos falharem, retorna opções para o usuário. Faz cache de resultados e loga uso para análise de custos. Use ANTES de dispatchar qualquer subagente.",
+    "Roteador automático de modelos com cascata inteligente. Tenta Free Zen primeiro, cai para Zen Pago se falhar. Se todos falharem, retorna opções para o usuário. Faz cache de resultados e loga uso para análise de custos. Use ANTES de dispatchar qualquer subagente.",
   args: {
     category: tool.schema
       .enum([

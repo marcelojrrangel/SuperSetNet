@@ -121,30 +121,39 @@ export class AuroraPreviewPanel {
         const editor = vscode.window.activeTextEditor;
         if (!editor) return;
 
-        const [, type, indexStr] = componentId.match(/^(\w+)-(\d+)$/) || [];
-        const oldIndex = parseInt(indexStr);
-        if (!type || isNaN(oldIndex)) return;
-
         const code = editor.document.getText();
         const components = AuroraParser.parseComponents(code);
-        const compIndex = components.findIndex(c => c.type === type);
-        if (compIndex === -1) return;
+        
+        const [, type, indexStr] = componentId.match(/^(\w+)-(\d+)$/) || [];
+        const indexInType = parseInt(indexStr);
+        if (!type || isNaN(indexInType)) return;
 
-        const lines = code.split('\n');
-        const targetLine = components[compIndex].line - 1;
-        const movedLine = lines.splice(targetLine, 1)[0];
-        lines.splice(newIndex, 0, movedLine);
-        const updatedCode = lines.join('\n');
+        let matches = 0;
+        let globalSourceIndex = -1;
+        for (let i = 0; i < components.length; i++) {
+            if (components[i].type === type) {
+                if (matches === indexInType) {
+                    globalSourceIndex = i;
+                    break;
+                }
+                matches++;
+            }
+        }
+        if (globalSourceIndex === -1) return;
 
-        const edit = new vscode.WorkspaceEdit();
-        const fullRange = new vscode.Range(
-            editor.document.positionAt(0),
-            editor.document.positionAt(code.length)
-        );
-        edit.replace(editor.document.uri, fullRange, updatedCode);
-        vscode.workspace.applyEdit(edit).then(success => {
-            if (success) this.update();
-        });
+        const updatedCode = AuroraParser.reorderComponents(code, globalSourceIndex, newIndex);
+
+        if (updatedCode !== code) {
+            const edit = new vscode.WorkspaceEdit();
+            const fullRange = new vscode.Range(
+                editor.document.positionAt(0),
+                editor.document.positionAt(code.length)
+            );
+            edit.replace(editor.document.uri, fullRange, updatedCode);
+            vscode.workspace.applyEdit(edit).then(success => {
+                if (success) this.update();
+            });
+        }
     }
 
     private onComponentDeleted(componentId: string) {

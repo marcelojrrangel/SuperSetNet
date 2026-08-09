@@ -64,15 +64,15 @@ describe('AuroraParser', () => {
   });
 
   it('updates properties correctly when property exists', () => {
-    const code = 'Label="Old", Button.Create("Old")';
-    const updated = (AuroraParser as any).updateProperty(code, 'Button', 0, 'Label', 'New');
-    expect(updated).toBe('Label="Old", Label="New", Button.Create("Old")');
-  });
-
-  it('adds property when not present', () => {
     const code = 'Button.Create("Old")';
     const updated = (AuroraParser as any).updateProperty(code, 'Button', 0, 'Label', 'New');
-    expect(updated).toBe('Label="New", Button.Create("Old")');
+    expect(updated).toBe('Button.Create("New")');
+  });
+
+  it('updates main property for Text', () => {
+    const code = 'Text.Create("Old")';
+    const updated = (AuroraParser as any).updateProperty(code, 'Text', 0, 'Content', 'New');
+    expect(updated).toBe('Text.Create("New")');
   });
 
   it('adds component at correct line with double indentation', () => {
@@ -97,5 +97,11 @@ describe('AuroraParser', () => {
     const code = '\tLine1';
     const indent = (AuroraParser as any).detectIndent(code);
     expect(indent).toBe('\t');
+  });
+
+  it('reorders components correctly', () => {
+    const code = 'Button.Create("First")\nText.Create("Second")';
+    const updated = AuroraParser.reorderComponents(code, 0, 1);
+    expect(updated).toBe('Text.Create("Second")\nButton.Create("First")');
   });
 });

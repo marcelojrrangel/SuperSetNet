@@ -1,27 +1,29 @@
-# Aurora Builder App
+﻿# Aurora Builder App
 
-This is an Aurora Builder cross-platform application created with the Aurora template.
+Aplicativo Aurora Builder criado com o template oficial.
 
-## Getting Started
+## O que este projeto inclui
 
-1. Build the project:
-   ```bash
-   dotnet build
-   ```
+- Código base em `Main.cs` com 3 componentes prontos.
+- Componentes `Aurora.Core` inclusos localmente para desenvolvimento rápido.
+- Projeto .NET configurado para Android e Web (MVP).
 
-2. Run the application:
-   ```bash
-   dotnet run
-   ```
+## Como executar
 
-## Project Structure
+```powershell
+dotnet build
+dotnet run
+```
 
-- `Main.cs` - Application entry point
-- `Components/` - Custom Aurora components
-- `MyApp.csproj` - Project configuration
+## Como usar com a extensão VS Code
 
-## Aurora Builder
+1. Abra este projeto no VS Code.
+2. Certifique-se de que a extensão **Aurora Builder** está ativada.
+3. Abra `Main.cs`.
+4. Pressione **Ctrl+Shift+A** para abrir o preview visual.
 
-Aurora Builder is a cross-platform mobile framework with Skia rendering for C#/.NET.
+Edite o C# e veja o preview atualizar automaticamente.
 
-Learn more at: https://github.com/your-org/aurora-builder
+## Documentação
+
+Consulte a documentação principal do repositório para mais detalhes sobre o framework.
